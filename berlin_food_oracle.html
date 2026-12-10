@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Food Oracle" />
+  <title>Berlin Food Oracle</title>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom animations and neon glow utilities */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0d0d12;
+      color: #f4f4f8;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulseSpin {
+      0% { transform: scale(0.9) rotate(-5deg); filter: brightness(1); }
+      100% { transform: scale(1.1) rotate(5deg); filter: brightness(1.25); }
+    }
+
+    .spinning {
+      animation: pulseSpin 0.11s infinite alternate ease-in-out;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .cta-glow {
+      background: linear-gradient(135deg, #ff2a85, #9d00ff);
+      box-shadow: 0 8px 25px rgba(255, 42, 133, 0.45);
+    }
+
+    .cta-glow:hover:not(:disabled) {
+      box-shadow: 0 10px 32px rgba(255, 42, 133, 0.65);
+      filter: brightness(1.06);
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex flex-col items-center justify-center p-5 overflow-x-hidden select-none">
+
+  <!-- Main Oracle Card Container -->
+  <main class="w-full max-w-[400px] bg-[#161622] border border-white/10 rounded-[28px] p-7 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.65)] text-center">
+    
+    <!-- Header -->
+    <header class="mb-7">
+      <h1 class="text-2xl font-extrabold tracking-[0.08em] uppercase text-[#00f0ff] mb-1.5 drop-shadow-[0_0_12px_rgba(0,240,255,0.35)]">
+        Food Oracle
+      </h1>
+      <p class="text-xs sm:text-sm text-[#8b8b9e] font-medium">
+        Surrender your free will to Math.random()
+      </p>
+    </header>
+
+    <!-- Inner Display Box -->
+    <section id="oracleBox" class="bg-black/40 border border-white/[0.07] rounded-2xl px-4 py-7 mb-6 min-h-[215px] flex flex-col items-center justify-center transition-all duration-200">
+      <div id="emoji" class="text-[4.25rem] leading-none mb-3 inline-block">🔮</div>
+      <div id="choiceName" class="text-3xl font-extrabold tracking-wide text-white">Ready?</div>
+      
+      <!-- Dynamic Status Badge Container -->
+      <div id="badgeContainer" class="min-h-[34px] flex items-center justify-center mt-2.5"></div>
+      
+      <!-- Snarky Commentary -->
+      <p id="roastText" class="mt-3 text-sm leading-relaxed text-[#d2d2e0] min-h-[44px] px-1">
+        Tap below so you don't have to use a single brain cell.
+      </p>
+    </section>
+
+    <!-- Primary CTA Button -->
+    <button 
+      id="decideBtn" 
+      type="button"
+      class="w-full py-4 px-6 text-base sm:text-lg font-extrabold tracking-[0.06em] uppercase text-white rounded-2xl cta-glow transition-all duration-150 active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer">
+      Decide My Fate
+    </button>
+
+    <!-- Footer History -->
+    <footer class="mt-6 pt-4 border-t border-white/[0.06] flex flex-col items-center gap-1.5 text-xs text-[#8b8b9e]">
+      <div>
+        Last logged meal: <span id="lastMealDisplay" class="text-[#f4f4f8] font-semibold">None yet</span>
+      </div>
+      <button 
+        id="resetHistoryBtn" 
+        type="button" 
+        class="hidden text-[11px] text-[#8b8b9e]/70 hover:text-[#ff6aa8] underline underline-offset-2 transition-colors cursor-pointer">
+        Reset history
+      </button>
+    </footer>
+
+  </main>
+
+  <script>
+    // Sacred Berlin street-food options & commentary
+    const FOODS = [
+      {
+        name: "Döner",
+        emoji: "🥙",
+        freshQuote: "Kräuter, Knoblauch, scharf. The undisputed king of Berlin sidewalks.",
+        repeatQuote: "DÖNER AGAIN?! Your bloodstream is officially 40% garlic sauce now. Respect."
+      },
+      {
+        name: "Pizza",
+        emoji: "🍕",
+        freshQuote: "Molten cheese and carbs. Zero regrets, maximum horizontal energy.",
+        repeatQuote: "PIZZA AGAIN?! You didn't even pretend to consider vegetables today, did you?"
+      },
+      {
+        name: "Currywurst",
+        emoji: "🌭",
+        freshQuote: "Darm oder ohne Darm? A chaotic masterpiece of ketchup and curry dust.",
+        repeatQuote: "CURRYWURST AGAIN?! Two in a row. You are legally required to eat it standing at a Stehtisch."
+      },
+      {
+        name: "Burger",
+        emoji: "🍔",
+        freshQuote: "Greasy, stacked, and structurally unstable—just like human free will.",
+        repeatQuote: "BURGER AGAIN?! The RNG gods looked at your arteries and said double down."
+      }
+    ];
+
+    const STORAGE_KEY = "berlin_food_oracle_last_meal";
+
+    // DOM References
+    const emojiEl = document.getElementById("emoji");
+    const choiceNameEl = document.getElementById("choiceName");
+    const badgeContainerEl = document.getElementById("badgeContainer");
+    const roastTextEl = document.getElementById("roastText");
+    const decideBtn = document.getElementById("decideBtn");
+    const lastMealDisplay = document.getElementById("lastMealDisplay");
+    const resetHistoryBtn = document.getElementById("resetHistoryBtn");
+
+    /**
+     * Safely retrieve previous meal from localStorage
+     */
+    function getLastMeal() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY));
+      } catch (err) {
+        return null;
+      }
+    }
+
+    /**
+     * Update footer text and toggle reset link
+     */
+    function updateFooter(mealObj) {
+      if (mealObj && mealObj.name) {
+        const timeStr = mealObj.time ? ` (${mealObj.time})` : "";
+        lastMealDisplay.textContent = `${mealObj.emoji} ${mealObj.name}${timeStr}`;
+        resetHistoryBtn.classList.remove("hidden");
+      } else {
+        lastMealDisplay.textContent = "None yet";
+        resetHistoryBtn.classList.add("hidden");
+      }
+    }
+
+    // Initialize footer on load
+    updateFooter(getLastMeal());
+
+    /**
+     * Trigger slot-machine animation before final Math.random() pick
+     */
+    function consultOracle() {
+      decideBtn.disabled = true;
+      badgeContainerEl.innerHTML = "";
+      roastTextEl.textContent = "Consulting the chaotic void...";
+      emojiEl.classList.remove("pop-in");
+      emojiEl.classList.add("spinning");
+
+      let ticks = 0;
+      const maxTicks = 14;
+
+      const slotInterval = setInterval(() => {
+        const temp = FOODS[Math.floor(Math.random() * FOODS.length)];
+        emojiEl.textContent = temp.emoji;
+        choiceNameEl.textContent = temp.name;
+        ticks++;
+
+        if (ticks >= maxTicks) {
+          clearInterval(slotInterval);
+          finalizeDecision();
+        }
+      }, 75);
+    }
+
+    /**
+     * Determine final meal via pure Math.random(), compare with history, and render result
+     */
+    function finalizeDecision() {
+      emojiEl.classList.remove("spinning");
+      void emojiEl.offsetWidth; // Trigger reflow for pop-in animation
+      emojiEl.classList.add("pop-in");
+
+      // Pure Math.random() selection
+      const chosen = FOODS[Math.floor(Math.random() * FOODS.length)];
+      const previousMeal = getLastMeal();
+      const isSameAsLastTime = previousMeal && previousMeal.name === chosen.name;
+
+      emojiEl.textContent = chosen.emoji;
+      choiceNameEl.textContent = chosen.name;
+
+      if (isSameAsLastTime) {
+        badgeContainerEl.innerHTML = `
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-[#ff2a85]/20 text-[#ff6aa8] border border-[#ff2a85]/40 pop-in">
+            ⚠️ SAME AS LAST TIME!
+          </span>
+        `;
+        roastTextEl.textContent = chosen.repeatQuote;
+      } else if (previousMeal) {
+        badgeContainerEl.innerHTML = `
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/35 pop-in">
+            ✨ DIFFERENT FROM ${previousMeal.name.toUpperCase()}
+          </span>
+        `;
+        roastTextEl.textContent = chosen.freshQuote;
+      } else {
+        badgeContainerEl.innerHTML = `
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/35 pop-in">
+            🎉 FIRST RITUAL LOGGED
+          </span>
+        `;
+        roastTextEl.textContent = chosen.freshQuote;
+      }
+
+      // Format timestamp & persist to localStorage
+      const now = new Date();
+      const formattedTime = now.toLocaleDateString([], { month: "short", day: "numeric" }) +
+        " " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      const currentRecord = {
+        name: chosen.name,
+        emoji: chosen.emoji,
+        time: formattedTime
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentRecord));
+      } catch (err) {
+        // Ignore storage quota errors in restricted sandboxes
+      }
+
+      updateFooter(currentRecord);
+      decideBtn.disabled = false;
+    }
+
+    // Event Listeners
+    decideBtn.addEventListener("click", consultOracle);
+
+    resetHistoryBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {}
+      updateFooter(null);
+      emojiEl.textContent = "🔮";
+      choiceNameEl.textContent = "Ready?";
+      badgeContainerEl.innerHTML = "";
+      roastTextEl.textContent = "Memory wiped. Your culinary sins are forgiven.";
+    });
+
+    // --- SINGLE-FILE PWA SETUP (Inline Web Manifest + Service Worker) ---
+    (function setupSingleFilePWA() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="110" fill="#0d0d12"/>
+          <text x="50%" y="54%" font-size="270" text-anchor="middle" dominant-baseline="middle">🥙</text>
+        </svg>`;
+        const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
+
+        const manifest = {
+          name: "Berlin Food Oracle",
+          short_name: "Food Oracle",
+          start_url: location.href,
+          display: "standalone",
+          background_color: "#0d0d12",
+          theme_color: "#0d0d12",
+          icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+          const swCode = `
+            const CACHE = 'food-oracle-v1';
+            self.addEventListener('install', e => {
+              e.waitUntil(caches.open(CACHE).then(c => c.addAll([location.href])));
+            });
+            self.addEventListener('fetch', e => {
+              e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (e) {
+        // Gracefully ignore in sandboxed preview environments
+      }
+    })();
+  </script>
+</body>
+</html>
